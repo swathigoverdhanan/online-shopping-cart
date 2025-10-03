@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Online Shopping Cart</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 20px;
+    }
+    h2 {
+      text-align: center;
+    }
+    .container {
+      display: flex;
+      gap: 30px;
+    }
+    .products, .cart {
+      flex: 1;
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    .product {
+      border: 1px solid #ddd;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .product button {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 5px;
+      background: #28a745;
+      color: #fff;
+      cursor: pointer;
+    }
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 8px 0;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    .cart-item button {
+      margin: 0 3px;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .remove { background: #dc3545; color: #fff; }
+    .qty-btn { background: #007bff; color: #fff; }
+    .promo {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+    }
+    .promo input {
+      flex: 1;
+      padding: 6px;
+    }
+    .promo button {
+      background: #ffc107;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .total {
+      font-weight: bold;
+      margin-top: 15px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <h2>🛒 Online Shopping Cart</h2>
+  <div class="container">
+    <!-- Products -->
+    <div class="products">
+      <h3>Products</h3>
+      <div id="productList"></div>
+    </div>
+
+    <!-- Cart -->
+    <div class="cart">
+      <h3>Your Cart</h3>
+      <div id="cartList"></div>
+
+      <div class="promo">
+        <input type="text" id="promoCode" placeholder="Enter promo code">
+        <button id="applyPromo">Apply</button>
+      </div>
+
+      <div class="total" id="cartTotal">Total: $0</div>
+    </div>
+  </div>
+
+  <script>
+    const productList = document.getElementById("productList");
+    const cartList = document.getElementById("cartList");
+    const cartTotal = document.getElementById("cartTotal");
+    const promoInput = document.getElementById("promoCode");
+    const applyPromoBtn = document.getElementById("applyPromo");
+
+    // Sample products
+    const products = [
+      { id: 1, name: "Laptop", price: 800 },
+      { id: 2, name: "Smartphone", price: 500 },
+      { id: 3, name: "Headphones", price: 100 },
+      { id: 4, name: "Watch", price: 200 }
+    ];
+
+    // Cart state
+    let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+    // Render product list
+    function renderProducts() {
+      productList.innerHTML = "";
+      products.forEach(prod => {
+        const div = document.createElement("div");
+        div.classList.add("product");
+        div.innerHTML = `
+          <span>${prod.name} - $${prod.price}</span>
+          <button>Add to Cart</button>
+        `;
+        // Add button click
+        div.querySelector("button").addEventListener("click", () => addToCart(prod));
+        productList.appendChild(div);
+      });
+    }
+
+    // Render cart
+    function renderCart() {
+      cartList.innerHTML = "";
+      let total = 0;
+
+      cart.forEach((item, index) => {
+        total += item.price * item.qty;
+        const div = document.createElement("div");
+        div.classList.add("cart-item");
+        div.innerHTML = `
+          <span>${item.name} - $${item.price} x ${item.qty}</span>
+          <div>
+            <button class="qty-btn">+</button>
+            <button class="qty-btn">-</button>
+            <button class="remove">Remove</button>
+          </div>
+        `;
+
+        // Quantity increase
+        div.querySelectorAll(".qty-btn")[0].addEventListener("click", () => {
+          item.qty++;
+          saveCart();
+        });
+
+        // Quantity decrease
+        div.querySelectorAll(".qty-btn")[1].addEventListener("click", () => {
+          if (item.qty > 1) {
+            item.qty--;
+          } else {
+            cart.splice(index, 1);
+          }
+          saveCart();
+        });
+
+        // Remove item
+        div.querySelector(".remove").addEventListener("click", () => {
+          cart.splice(index, 1);
+          saveCart();
+        });
+
+        cartList.appendChild(div);
+      });
+
+      // Apply promo code discount
+      const promo = sessionStorage.getItem("promoCode");
+      if (promo === "DISCOUNT10") {
+        total = total * 0.9; // 10% discount
+      }
+
+      cartTotal.textContent = `Total: $${total.toFixed(2)}`;
+    }
+
+    // Add product to cart
+    function addToCart(product) {
+      const existing = cart.find(item => item.id === product.id);
+      if (existing) {
+        existing.qty++;
+      } else {
+        cart.push({ ...product, qty: 1 });
+      }
+      saveCart();
+    }
+
+    // Save cart to localStorage
+    function saveCart() {
+      localStorage.setItem("cart", JSON.stringify(cart));
+      renderCart();
+    }
+
+    // Apply promo code
+    applyPromoBtn.addEventListener("click", () => {
+      const code = promoInput.value.trim();
+      if (code) {
+        sessionStorage.setItem("promoCode", code);
+        renderCart();
+      }
+    });
+
+    // Initial render
+    renderProducts();
+    renderCart();
+  </script>
+</body>
+</html>
